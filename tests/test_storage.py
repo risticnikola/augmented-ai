@@ -39,3 +39,19 @@ def test_update_item_by_id(storage):
 def test_update_nonexistent_id_raises(storage):
     with pytest.raises(KeyError):
         storage.update_by_id("leads", "missing", {"status": "contacted"})
+
+
+def test_write_overwrites_existing(storage):
+    storage.write("leads", [{"id": "1", "name": "First"}])
+    storage.write("leads", [{"id": "2", "name": "Second"}])
+    data = storage.read("leads")
+    assert len(data) == 1
+    assert data[0]["id"] == "2"
+
+
+def test_update_preserves_unmodified_fields(storage):
+    storage.append("leads", {"id": "abc", "status": "new", "company": "Acme"})
+    storage.update_by_id("leads", "abc", {"status": "contacted"})
+    data = storage.read("leads")
+    assert data[0]["company"] == "Acme"
+    assert data[0]["id"] == "abc"
