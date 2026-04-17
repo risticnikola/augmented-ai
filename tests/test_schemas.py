@@ -1,5 +1,6 @@
 import pytest
 from datetime import datetime
+from pydantic import ValidationError
 from schemas.company import Company
 from schemas.lead import Lead, LeadStatus
 from schemas.campaign import Campaign
@@ -39,3 +40,26 @@ def test_campaign_schema():
         target_country="Germany",
     )
     assert camp.campaign_name == "Q2 Germany SaaS"
+
+
+def test_lead_requires_company_name_and_email():
+    with pytest.raises(ValidationError):
+        Lead(email="ceo@acme.de")  # missing company_name
+    with pytest.raises(ValidationError):
+        Lead(company_name="Acme")  # missing email
+
+
+def test_lead_updated_at_defaults_to_none():
+    lead = Lead(company_name="Acme GmbH", email="ceo@acme.de")
+    assert lead.updated_at is None
+
+
+def test_campaign_defaults():
+    camp = Campaign(
+        campaign_name="Q2 Germany SaaS",
+        target_industry="SaaS",
+        target_country="Germany",
+    )
+    assert camp.status == "active"
+    assert camp.keywords == []
+    assert camp.id is not None
