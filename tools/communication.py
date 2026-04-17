@@ -28,6 +28,7 @@ def send_email_smtp(
         with smtplib.SMTP(settings.smtp_host, settings.smtp_port) as smtp:
             smtp.ehlo()
             smtp.starttls()
+            smtp.ehlo()  # re-issue after TLS upgrade per RFC 3207
             smtp.login(
                 settings.smtp_username.get_secret_value(),
                 settings.smtp_password.get_secret_value(),

@@ -40,3 +40,37 @@ def test_generate_outreach_email_parses_subject_and_body():
         )
         assert result["subject"] == "Quick question about Acme GmbH's SEO"
         assert "Hi Max" in result["body"]
+
+
+def test_generate_outreach_email_empty_weaknesses():
+    with patch("tools.outreach._client") as mock_client:
+        mock_response = MagicMock()
+        mock_response.content = [MagicMock(text="Subject: Improving your SEO\n\nHi there, I noticed some issues.")]
+        mock_client.messages.create.return_value = mock_response
+
+        from tools.outreach import generate_outreach_email
+        result = generate_outreach_email(
+            company_name="Acme GmbH",
+            website="https://acme.de",
+            industry="SaaS",
+            seo_weaknesses=[],
+        )
+        assert result["subject"] != ""
+        assert result["body"] != ""
+
+
+def test_generate_outreach_email_empty_response_content():
+    with patch("tools.outreach._client") as mock_client:
+        mock_response = MagicMock()
+        mock_response.content = []
+        mock_client.messages.create.return_value = mock_response
+
+        from tools.outreach import generate_outreach_email
+        result = generate_outreach_email(
+            company_name="Acme GmbH",
+            website="https://acme.de",
+            industry="SaaS",
+        )
+        assert result["subject"] == ""
+        assert result["body"] == ""
+        assert "error" in result

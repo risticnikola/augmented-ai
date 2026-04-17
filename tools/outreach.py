@@ -19,6 +19,11 @@ Rules:
 - End with a low-friction CTA (e.g., "Worth a 15-min call?")"""
 
 
+def _sanitize(value: str) -> str:
+    """Remove newlines to prevent prompt structure injection."""
+    return value.replace("\n", " ").replace("\r", " ").strip()
+
+
 def generate_outreach_email(
     company_name: str,
     website: str,
@@ -28,7 +33,14 @@ def generate_outreach_email(
     sender_name: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Generate a personalized cold outreach email using Claude."""
+    company_name = _sanitize(company_name)
+    website = _sanitize(website)
+    industry = _sanitize(industry)
+    if contact_name:
+        contact_name = _sanitize(contact_name)
+
     seo_weaknesses = seo_weaknesses or []
+    seo_weaknesses = [_sanitize(w) for w in seo_weaknesses]
     salutation = contact_name or "there"
     sender = sender_name or settings.smtp_from_name
     weaknesses_text = "\n".join(f"- {w}" for w in seo_weaknesses) or "- General SEO improvements needed"
@@ -51,6 +63,15 @@ Sender name: {sender}"""
         messages=[{"role": "user", "content": prompt}],
     )
 
+    if not response.content:
+        return {
+            "subject": "",
+            "body": "",
+            "company_name": company_name,
+            "contact_name": contact_name,
+            "error": "Empty response from LLM",
+        }
+
     raw = response.content[0].text.strip()
     lines = raw.split("\n", 1)
 
@@ -65,5 +86,4 @@ Sender name: {sender}"""
         "body": body,
         "company_name": company_name,
         "contact_name": contact_name,
-        "raw": raw,
     }
