@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException, Query
-from pydantic import BaseModel
-from typing import Any, Dict, List, Optional
+from pydantic import BaseModel, Field, field_validator
+from typing import Any, Dict, List, Optional, Literal
 from agent import run_agent
 from tools.crm import get_leads
 from tools.communication import send_email_smtp
@@ -18,7 +18,14 @@ app = FastAPI(
 class RunAgentRequest(BaseModel):
     prompt: str
     send_emails: bool = False
-    max_iterations: int = 15
+    max_iterations: int = Field(default=15, ge=1, le=50)
+
+    @field_validator("prompt")
+    @classmethod
+    def prompt_must_not_be_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("prompt must not be empty or whitespace")
+        return v
 
 
 class SendEmailRequest(BaseModel):
@@ -55,7 +62,9 @@ def run_agent_endpoint(request: RunAgentRequest) -> AgentResponse:
 
 @app.get("/leads")
 def get_leads_endpoint(
-    status: Optional[str] = Query(None, description="Filter by status: new, contacted, replied, booked")
+    status: Optional[Literal["new", "contacted", "replied", "booked"]] = Query(
+        None, description="Filter by status: new, contacted, replied, booked"
+    )
 ) -> List[Dict[str, Any]]:
     """Retrieve all leads, optionally filtered by status."""
     return get_leads(status=status)
@@ -70,7 +79,10 @@ def send_email_endpoint(request: SendEmailRequest) -> Dict[str, Any]:
         body=request.body,
     )
     if not result["success"]:
-        raise HTTPException(status_code=502, detail=result.get("error", "SMTP error"))
+        raise HTTPException(
+            status_code=502,
+            detail={"error": result.get("error", "SMTP error"), "to_email": request.to_email},
+        )
     return result
 
 

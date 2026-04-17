@@ -26,6 +26,8 @@ def test_get_leads_with_status_filter(client):
     with patch("app.get_leads", return_value=[]) as mock_get:
         response = client.get("/leads?status=new")
     assert response.status_code == 200
+    assert response.json() == []
+    mock_get.assert_called_once_with(status="new")
 
 
 def test_send_email_endpoint(client):
@@ -47,3 +49,14 @@ def test_run_agent_endpoint(client):
         })
     assert response.status_code == 200
     assert "result" in response.json()
+
+
+def test_send_email_endpoint_smtp_failure(client):
+    with patch("app.send_email_smtp", return_value={"success": False, "error": "Connection refused"}):
+        response = client.post("/send-email", json={
+            "to_email": "prospect@acme.de",
+            "subject": "Quick question",
+            "body": "Hi",
+        })
+    assert response.status_code == 502
+    assert "Connection refused" in response.json()["detail"]["error"]
