@@ -1,28 +1,39 @@
 import random
 from typing import Any, Dict, List, Optional
+from urllib.parse import urlparse
 
 # Mock company database — replace with SerpAPI / LinkedIn Sales Navigator / Apollo.io in production
 _MOCK_COMPANIES = [
     {"name": "DataFlow GmbH", "website": "https://dataflow.de", "country": "Germany",
-     "industry": "SaaS", "contact_email": "info@dataflow.de"},
+     "industry": "SaaS", "contact_email": "info@dataflow.de",
+     "description": "B2B data pipeline automation for enterprise teams"},
     {"name": "CloudPeak AG", "website": "https://cloudpeak.de", "country": "Germany",
-     "industry": "SaaS", "contact_email": "hello@cloudpeak.de"},
+     "industry": "SaaS", "contact_email": "hello@cloudpeak.de",
+     "description": "Cloud infrastructure management for startups"},
     {"name": "ShopSmart GmbH", "website": "https://shopsmart.de", "country": "Germany",
-     "industry": "eCommerce", "contact_email": "contact@shopsmart.de"},
+     "industry": "eCommerce", "contact_email": "contact@shopsmart.de",
+     "description": "B2C eCommerce platform for retail brands"},
     {"name": "AnalyzeIt GmbH", "website": "https://analyzeit.de", "country": "Germany",
-     "industry": "Analytics", "contact_email": "sales@analyzeit.de"},
+     "industry": "Analytics", "contact_email": "sales@analyzeit.de",
+     "description": "B2B analytics and business intelligence SaaS"},
     {"name": "LeadBoost SAS", "website": "https://leadboost.fr", "country": "France",
-     "industry": "SaaS", "contact_email": "bonjour@leadboost.fr"},
+     "industry": "SaaS", "contact_email": "bonjour@leadboost.fr",
+     "description": "B2B lead generation and sales automation platform"},
     {"name": "MarketPro SAS", "website": "https://marketpro.fr", "country": "France",
-     "industry": "eCommerce", "contact_email": "info@marketpro.fr"},
+     "industry": "eCommerce", "contact_email": "info@marketpro.fr",
+     "description": "Digital marketing tools for eCommerce businesses"},
     {"name": "TechNova Ltd", "website": "https://technova.co.uk", "country": "UK",
-     "industry": "SaaS", "contact_email": "hello@technova.co.uk"},
+     "industry": "SaaS", "contact_email": "hello@technova.co.uk",
+     "description": "Enterprise SaaS for B2B workflow automation"},
     {"name": "GrowthLab Ltd", "website": "https://growthlab.co.uk", "country": "UK",
-     "industry": "Marketing", "contact_email": "team@growthlab.co.uk"},
+     "industry": "Marketing", "contact_email": "team@growthlab.co.uk",
+     "description": "Growth marketing agency for B2B startups"},
     {"name": "AutoScale GmbH", "website": "https://autoscale.de", "country": "Germany",
-     "industry": "DevOps", "contact_email": "ops@autoscale.de"},
+     "industry": "DevOps", "contact_email": "ops@autoscale.de",
+     "description": "DevOps automation and Kubernetes scaling platform"},
     {"name": "FinSight AG", "website": "https://finsight.de", "country": "Germany",
-     "industry": "FinTech", "contact_email": "info@finsight.de"},
+     "industry": "FinTech", "contact_email": "info@finsight.de",
+     "description": "B2B financial analytics for enterprise finance teams"},
 ]
 
 
@@ -59,7 +70,8 @@ def scrape_company_data(website: str) -> Dict[str, Any]:
     Scrape enriched company data from a website.
     Production: replace with Playwright scraping + structured extraction.
     """
-    domain = website.replace("https://", "").replace("http://", "").rstrip("/")
+    parsed = urlparse(website)
+    domain = parsed.netloc or parsed.path
     return {
         "website": website,
         "domain": domain,
