@@ -60,3 +60,23 @@ def test_update_lead_status_missing_lead(mock_storage):
     result = update_lead_status(lead_id="xyz", new_status="contacted")
     assert result["success"] is False
     assert "xyz" in result["error"]
+
+
+def test_registry_has_all_tools():
+    from tools.registry import TOOLS, TOOL_SCHEMAS
+    expected = {
+        "find_companies", "scrape_company_data", "analyze_website",
+        "generate_outreach_email", "send_email_smtp",
+        "save_lead", "update_lead_status", "get_leads",
+    }
+    assert set(TOOLS.keys()) == expected
+    assert len(TOOL_SCHEMAS) == len(expected)
+
+
+def test_registry_schemas_valid_structure():
+    from tools.registry import TOOL_SCHEMAS
+    for schema in TOOL_SCHEMAS:
+        assert "name" in schema
+        assert "description" in schema
+        assert "input_schema" in schema
+        assert schema["input_schema"]["type"] == "object"
