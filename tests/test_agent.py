@@ -64,3 +64,19 @@ def test_run_agent_loop_terminates_after_max_iterations(mock_anthropic, mocker):
     result = run_agent("Keep running forever", max_iterations=3)
     assert isinstance(result, str)
     assert mock_anthropic.messages.create.call_count <= 4
+
+
+def test_run_agent_send_emails_false_system_prompt(mock_anthropic):
+    mock_anthropic.messages.create.return_value = _make_end_turn_response()
+    from agent import run_agent
+    run_agent("Find companies", send_emails=False)
+    call_kwargs = mock_anthropic.messages.create.call_args.kwargs
+    assert "Do NOT send emails" in call_kwargs["system"]
+
+
+def test_run_agent_send_emails_true_system_prompt(mock_anthropic):
+    mock_anthropic.messages.create.return_value = _make_end_turn_response()
+    from agent import run_agent
+    run_agent("Find companies", send_emails=True)
+    call_kwargs = mock_anthropic.messages.create.call_args.kwargs
+    assert "send_email_smtp" in call_kwargs["system"]

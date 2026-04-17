@@ -26,7 +26,7 @@ TOOL_SCHEMAS: List[Dict[str, Any]] = [
                 "country": {"type": "string", "description": "Target country (e.g. Germany)"},
                 "industry": {"type": "string", "description": "Target industry (e.g. SaaS)"},
                 "keywords": {"type": "array", "items": {"type": "string"}, "description": "Optional keyword filters"},
-                "limit": {"type": "integer", "description": "Max results to return", "default": 5},
+                "limit": {"type": "integer", "description": "Max results to return (default: 5)"},
             },
             "required": ["country", "industry"],
         },
@@ -59,9 +59,9 @@ TOOL_SCHEMAS: List[Dict[str, Any]] = [
         "input_schema": {
             "type": "object",
             "properties": {
-                "company_name": {"type": "string"},
-                "website": {"type": "string"},
-                "industry": {"type": "string"},
+                "company_name": {"type": "string", "description": "Name of the target company"},
+                "website": {"type": "string", "description": "Full URL of the company website"},
+                "industry": {"type": "string", "description": "Industry the company operates in (e.g. SaaS, eCommerce)"},
                 "contact_name": {"type": "string", "description": "First name of contact (optional)"},
                 "seo_weaknesses": {"type": "array", "items": {"type": "string"}, "description": "SEO issues found"},
                 "sender_name": {"type": "string", "description": "Sender name (optional)"},
@@ -126,4 +126,9 @@ def execute_tool(name: str, inputs: Dict[str, Any]) -> Any:
     """Dispatch a tool call by name with given inputs."""
     if name not in TOOLS:
         return {"error": f"Unknown tool: {name}"}
-    return TOOLS[name](**inputs)
+    try:
+        return TOOLS[name](**inputs)
+    except TypeError as exc:
+        return {"error": f"Tool '{name}' called with wrong arguments: {exc}"}
+    except Exception as exc:
+        return {"error": f"Tool '{name}' raised an unexpected error: {exc}"}

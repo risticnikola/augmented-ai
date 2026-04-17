@@ -1,4 +1,6 @@
 import json
+import uuid
+from datetime import datetime
 from typing import Any, Dict, List
 import anthropic
 from config.settings import settings
@@ -8,6 +10,17 @@ from utils.logger import get_logger
 logger = get_logger(__name__)
 
 _client = anthropic.Anthropic(api_key=settings.anthropic_api_key.get_secret_value())
+
+
+def _serialize_tool_result(obj: Any) -> Any:
+    """Serialize tool result objects for LLM consumption. Warns on unknown types."""
+    if isinstance(obj, datetime):
+        return obj.isoformat()
+    if isinstance(obj, uuid.UUID):
+        return str(obj)
+    logger.warning("Non-serializable type in tool result: %s — converting to str", type(obj).__name__)
+    return str(obj)
+
 
 SYSTEM_PROMPT = """You are an AI Business Development Representative (BDR) agent.
 
@@ -50,8 +63,9 @@ def run_agent(
 
         if response.stop_reason == "end_turn":
             for block in response.content:
-                if hasattr(block, "text"):
+                if block.type == "text":
                     return block.text
+            logger.warning("end_turn with no text block; content blocks: %d", len(response.content))
             return "Agent completed with no text response."
 
         if response.stop_reason == "tool_use":
@@ -65,7 +79,7 @@ def run_agent(
                     tool_results.append({
                         "type": "tool_result",
                         "tool_use_id": block.id,
-                        "content": json.dumps(result, default=str),
+                        "content": json.dumps(result, default=_serialize_tool_result),
                     })
             messages.append({"role": "user", "content": tool_results})
             continue
