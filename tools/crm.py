@@ -1,4 +1,5 @@
 from typing import Any, Dict, List, Optional
+from datetime import datetime, timezone
 from schemas.lead import Lead, LeadStatus
 from db.storage import JSONStorage
 
@@ -19,15 +20,13 @@ def save_lead(
         notes=notes,
         outreach_email=outreach_email,
     )
-    data = lead.model_dump()
+    data = lead.model_dump(mode="json")
     _storage.append(COLLECTION, data)
     return data
 
 
 def update_lead_status(lead_id: str, new_status: str) -> Dict[str, Any]:
     """Update the status of an existing lead."""
-    from datetime import datetime, timezone
-
     try:
         status = LeadStatus(new_status)
     except ValueError:
@@ -47,7 +46,12 @@ def update_lead_status(lead_id: str, new_status: str) -> Dict[str, Any]:
 
 def get_leads(status: Optional[str] = None) -> List[Dict[str, Any]]:
     """Retrieve all leads, optionally filtered by status."""
+    if status is not None:
+        try:
+            LeadStatus(status)
+        except ValueError:
+            return []  # Return empty list for unknown status
     leads = _storage.read(COLLECTION)
     if status:
-        leads = [l for l in leads if l.get("status") == status]
+        leads = [lead for lead in leads if lead.get("status") == status]
     return leads

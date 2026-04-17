@@ -47,3 +47,16 @@ def test_update_lead_status(mock_storage):
     result = update_lead_status(lead_id="abc", new_status="contacted")
     assert result["success"] is True
     mock_storage.update_by_id.assert_called_once()
+
+
+def test_update_lead_status_invalid_status(mock_storage):
+    result = update_lead_status(lead_id="abc", new_status="unicorn")
+    assert result["success"] is False
+    assert "Invalid status" in result["error"]
+
+
+def test_update_lead_status_missing_lead(mock_storage):
+    mock_storage.update_by_id.side_effect = KeyError("Item with id 'xyz' not found in 'leads'")
+    result = update_lead_status(lead_id="xyz", new_status="contacted")
+    assert result["success"] is False
+    assert "xyz" in result["error"]
