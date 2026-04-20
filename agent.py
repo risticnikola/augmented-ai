@@ -1,19 +1,24 @@
 import json
 import uuid
 from datetime import datetime
-from typing import Any, Dict, List
-import anthropic
+from typing import Any, Dict, List, cast
+
+from openai import OpenAI
+from openai.types.chat import ChatCompletionMessageToolCall
+
 from config.settings import settings
 from tools.registry import TOOL_SCHEMAS, execute_tool
 from utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-_client = anthropic.Anthropic(api_key=settings.anthropic_api_key.get_secret_value())
+_client = OpenAI(
+    api_key=settings.deepseek_api_key.get_secret_value(),
+    base_url="https://api.deepseek.com",
+)
 
 
 def _serialize_tool_result(obj: Any) -> Any:
-    """Serialize tool result objects for LLM consumption. Warns on unknown types."""
     if isinstance(obj, datetime):
         return obj.isoformat()
     if isinstance(obj, uuid.UUID):
@@ -43,48 +48,63 @@ def run_agent(
     send_emails: bool = False,
 ) -> str:
     """Run the BDR agent loop. Returns the agent's final text response."""
-    messages: List[Dict[str, Any]] = [{"role": "user", "content": user_message}]
-
+    system = SYSTEM_PROMPT
     if send_emails:
-        system = SYSTEM_PROMPT + "\n\nIMPORTANT: The user wants emails sent. Use send_email_smtp() after generating each email."
+        system += "\n\nIMPORTANT: The user wants emails sent. Use send_email_smtp() after generating each email."
     else:
-        system = SYSTEM_PROMPT + "\n\nDo NOT send emails unless explicitly told to."
+        system += "\n\nDo NOT send emails unless explicitly told to."
+
+    messages: List[Dict[str, Any]] = [
+        {"role": "system", "content": system},
+        {"role": "user", "content": user_message},
+    ]
 
     for iteration in range(max_iterations):
         logger.info("Agent iteration %d/%d", iteration + 1, max_iterations)
 
-        response = _client.messages.create(
-            model="claude-opus-4-7",
-            max_tokens=4096,
-            system=system,
-            tools=TOOL_SCHEMAS,
-            messages=messages,
+        response = _client.chat.completions.create(
+            model="deepseek-chat",
+            tools=cast(Any, TOOL_SCHEMAS),
+            messages=cast(Any, messages),
         )
 
-        if response.stop_reason == "end_turn":
-            for block in response.content:
-                if block.type == "text":
-                    return block.text
-            logger.warning("end_turn with no text block; content blocks: %d", len(response.content))
-            return "Agent completed with no text response."
+        choice = response.choices[0]
 
-        if response.stop_reason == "tool_use":
-            messages.append({"role": "assistant", "content": response.content})
-            tool_results = []
-            for block in response.content:
-                if block.type == "tool_use":
-                    logger.info("Executing tool: %s", block.name)
-                    result = execute_tool(block.name, block.input)
-                    logger.info("Tool %s result: %s", block.name, str(result)[:200])
-                    tool_results.append({
-                        "type": "tool_result",
-                        "tool_use_id": block.id,
-                        "content": json.dumps(result, default=_serialize_tool_result),
-                    })
-            messages.append({"role": "user", "content": tool_results})
+        if choice.finish_reason == "stop":
+            text = choice.message.content or ""
+            if not text:
+                logger.warning("stop with empty content at iteration %d", iteration + 1)
+                return "Agent completed with no text response."
+            return text
+
+        if choice.finish_reason == "tool_calls":
+            msg = choice.message
+            messages.append({
+                "role": "assistant",
+                "content": msg.content,
+                "tool_calls": [
+                    {
+                        "id": tc.id,
+                        "type": "function",
+                        "function": {"name": tc.function.name, "arguments": tc.function.arguments},
+                    }
+                    for tc in (msg.tool_calls or [])
+                ],
+            })
+            for tc in (msg.tool_calls or []):
+                tc = cast(ChatCompletionMessageToolCall, tc)
+                logger.info("Executing tool: %s", tc.function.name)
+                inputs = json.loads(tc.function.arguments)
+                result = execute_tool(tc.function.name, inputs)
+                logger.info("Tool %s result: %s", tc.function.name, str(result)[:200])
+                messages.append({
+                    "role": "tool",
+                    "tool_call_id": tc.id,
+                    "content": json.dumps(result, default=_serialize_tool_result),
+                })
             continue
 
-        logger.warning("Unexpected stop_reason: %s", response.stop_reason)
+        logger.warning("Unexpected finish_reason: %s", choice.finish_reason)
         break
 
     return f"Agent stopped after max iterations ({max_iterations}). Check logs for details."

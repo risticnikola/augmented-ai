@@ -1,8 +1,13 @@
 from typing import Any, Dict, List, Optional
-import anthropic
+
+from openai import OpenAI
+
 from config.settings import settings
 
-_client = anthropic.Anthropic(api_key=settings.anthropic_api_key.get_secret_value())
+_client = OpenAI(
+    api_key=settings.deepseek_api_key.get_secret_value(),
+    base_url="https://api.deepseek.com",
+)
 
 _SYSTEM_PROMPT = """You are an expert B2B cold email copywriter. Write short, personalized,
 non-spammy cold emails that reference specific SEO or website issues the prospect has.
@@ -32,7 +37,7 @@ def generate_outreach_email(
     seo_weaknesses: Optional[List[str]] = None,
     sender_name: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Generate a personalized cold outreach email using Claude."""
+    """Generate a personalized cold outreach email using DeepSeek."""
     company_name = _sanitize(company_name)
     website = _sanitize(website)
     industry = _sanitize(industry)
@@ -56,14 +61,16 @@ SEO weaknesses found on their site:
 
 Sender name: {sender}"""
 
-    response = _client.messages.create(
-        model="claude-opus-4-7",
+    response = _client.chat.completions.create(
+        model="deepseek-chat",
         max_tokens=512,
-        system=_SYSTEM_PROMPT,
-        messages=[{"role": "user", "content": prompt}],
+        messages=[
+            {"role": "system", "content": _SYSTEM_PROMPT},
+            {"role": "user", "content": prompt},
+        ],
     )
 
-    if not response.content:
+    if not response.choices:
         return {
             "subject": "",
             "body": "",
@@ -72,7 +79,7 @@ Sender name: {sender}"""
             "error": "Empty response from LLM",
         }
 
-    raw = response.content[0].text.strip()
+    raw = (response.choices[0].message.content or "").strip()
     lines = raw.split("\n", 1)
 
     subject = ""

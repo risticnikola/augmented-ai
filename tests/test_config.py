@@ -9,6 +9,8 @@ def test_settings_loads_defaults():
         smtp_username="test@test.com",
         smtp_password="pass",
         smtp_from_email="test@test.com",
+        smtp_from_name="BDR Agent",
+        smtp_port=587,
     )
     assert settings.smtp_host == "smtp.gmail.com"
     assert settings.smtp_port == 587

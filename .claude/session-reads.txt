@@ -1,0 +1,4 @@
+/home/nikola/Desktop/pyton/augmented-ai/config/settings.py
+/home/nikola/Desktop/pyton/augmented-ai/requirements.txt
+/home/nikola/Desktop/pyton/augmented-ai/tests/test_tools_crm.py
+/home/nikola/Desktop/pyton/augmented-ai/tests/test_config.py

@@ -76,7 +76,9 @@ def test_registry_has_all_tools():
 def test_registry_schemas_valid_structure():
     from tools.registry import TOOL_SCHEMAS
     for schema in TOOL_SCHEMAS:
-        assert "name" in schema
-        assert "description" in schema
-        assert "input_schema" in schema
-        assert schema["input_schema"]["type"] == "object"
+        assert schema["type"] == "function"
+        fn = schema["function"]
+        assert "name" in fn
+        assert "description" in fn
+        assert "parameters" in fn
+        assert fn["parameters"]["type"] == "object"

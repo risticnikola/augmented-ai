@@ -18,105 +18,129 @@ TOOLS: Dict[str, Callable] = {
 
 TOOL_SCHEMAS: List[Dict[str, Any]] = [
     {
-        "name": "find_companies",
-        "description": "Find companies matching a country, industry, and optional keywords.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "country": {"type": "string", "description": "Target country (e.g. Germany)"},
-                "industry": {"type": "string", "description": "Target industry (e.g. SaaS)"},
-                "keywords": {"type": "array", "items": {"type": "string"}, "description": "Optional keyword filters"},
-                "limit": {"type": "integer", "description": "Max results to return (default: 5)"},
+        "type": "function",
+        "function": {
+            "name": "find_companies",
+            "description": "Find companies matching a country, industry, and optional keywords.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "country": {"type": "string", "description": "Target country (e.g. Germany)"},
+                    "industry": {"type": "string", "description": "Target industry (e.g. SaaS)"},
+                    "keywords": {"type": "array", "items": {"type": "string"}, "description": "Optional keyword filters"},
+                    "limit": {"type": "integer", "description": "Max results to return (default: 5)"},
+                },
+                "required": ["country", "industry"],
             },
-            "required": ["country", "industry"],
         },
     },
     {
-        "name": "scrape_company_data",
-        "description": "Scrape enriched data from a company website.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "website": {"type": "string", "description": "Full URL of company website"},
+        "type": "function",
+        "function": {
+            "name": "scrape_company_data",
+            "description": "Scrape enriched data from a company website.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "website": {"type": "string", "description": "Full URL of company website"},
+                },
+                "required": ["website"],
             },
-            "required": ["website"],
         },
     },
     {
-        "name": "analyze_website",
-        "description": "Analyze a website's SEO health — domain authority, backlinks, weaknesses.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "website": {"type": "string", "description": "Full URL of website to analyze"},
+        "type": "function",
+        "function": {
+            "name": "analyze_website",
+            "description": "Analyze a website's SEO health — domain authority, backlinks, weaknesses.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "website": {"type": "string", "description": "Full URL of website to analyze"},
+                },
+                "required": ["website"],
             },
-            "required": ["website"],
         },
     },
     {
-        "name": "generate_outreach_email",
-        "description": "Generate a personalized cold outreach email tailored to a company's SEO issues.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "company_name": {"type": "string", "description": "Name of the target company"},
-                "website": {"type": "string", "description": "Full URL of the company website"},
-                "industry": {"type": "string", "description": "Industry the company operates in (e.g. SaaS, eCommerce)"},
-                "contact_name": {"type": "string", "description": "First name of contact (optional)"},
-                "seo_weaknesses": {"type": "array", "items": {"type": "string"}, "description": "SEO issues found"},
-                "sender_name": {"type": "string", "description": "Sender name (optional)"},
+        "type": "function",
+        "function": {
+            "name": "generate_outreach_email",
+            "description": "Generate a personalized cold outreach email tailored to a company's SEO issues.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "company_name": {"type": "string", "description": "Name of the target company"},
+                    "website": {"type": "string", "description": "Full URL of the company website"},
+                    "industry": {"type": "string", "description": "Industry the company operates in (e.g. SaaS, eCommerce)"},
+                    "contact_name": {"type": "string", "description": "First name of contact (optional)"},
+                    "seo_weaknesses": {"type": "array", "items": {"type": "string"}, "description": "SEO issues found"},
+                    "sender_name": {"type": "string", "description": "Sender name (optional)"},
+                },
+                "required": ["company_name", "website", "industry"],
             },
-            "required": ["company_name", "website", "industry"],
         },
     },
     {
-        "name": "send_email_smtp",
-        "description": "Send an email via SMTP to a prospect.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "to_email": {"type": "string"},
-                "subject": {"type": "string"},
-                "body": {"type": "string"},
+        "type": "function",
+        "function": {
+            "name": "send_email_smtp",
+            "description": "Send an email via SMTP to a prospect.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "to_email": {"type": "string"},
+                    "subject": {"type": "string"},
+                    "body": {"type": "string"},
+                },
+                "required": ["to_email", "subject", "body"],
             },
-            "required": ["to_email", "subject", "body"],
         },
     },
     {
-        "name": "save_lead",
-        "description": "Save a new lead to the CRM.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "company_name": {"type": "string"},
-                "email": {"type": "string"},
-                "notes": {"type": "string"},
-                "outreach_email": {"type": "string", "description": "Email body sent to this lead"},
+        "type": "function",
+        "function": {
+            "name": "save_lead",
+            "description": "Save a new lead to the CRM.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "company_name": {"type": "string"},
+                    "email": {"type": "string"},
+                    "notes": {"type": "string"},
+                    "outreach_email": {"type": "string", "description": "Email body sent to this lead"},
+                },
+                "required": ["company_name", "email"],
             },
-            "required": ["company_name", "email"],
         },
     },
     {
-        "name": "update_lead_status",
-        "description": "Update the status of a lead in the CRM.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "lead_id": {"type": "string"},
-                "new_status": {"type": "string", "enum": ["new", "contacted", "replied", "booked"]},
+        "type": "function",
+        "function": {
+            "name": "update_lead_status",
+            "description": "Update the status of a lead in the CRM.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "lead_id": {"type": "string"},
+                    "new_status": {"type": "string", "enum": ["new", "contacted", "replied", "booked"]},
+                },
+                "required": ["lead_id", "new_status"],
             },
-            "required": ["lead_id", "new_status"],
         },
     },
     {
-        "name": "get_leads",
-        "description": "Retrieve all leads from the CRM, optionally filtered by status.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "status": {"type": "string", "enum": ["new", "contacted", "replied", "booked"], "description": "Filter by status (optional)"},
+        "type": "function",
+        "function": {
+            "name": "get_leads",
+            "description": "Retrieve all leads from the CRM, optionally filtered by status.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "status": {"type": "string", "enum": ["new", "contacted", "replied", "booked"], "description": "Filter by status (optional)"},
+                },
+                "required": [],
             },
-            "required": [],
         },
     },
 ]

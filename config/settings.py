@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
     anthropic_api_key: SecretStr = SecretStr("")
+    deepseek_api_key: SecretStr = SecretStr("")
     smtp_host: str = "smtp.gmail.com"
     smtp_port: int = 587
     smtp_username: SecretStr = SecretStr("")
