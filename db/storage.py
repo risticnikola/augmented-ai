@@ -1,62 +1,94 @@
 import json
-import os
+import sqlite3
 import uuid
 from datetime import datetime
-from typing import Any, Dict, List
 from pathlib import Path
+from typing import Any, Dict, List, Optional
 
 
-def _json_default(obj: Any) -> Any:
-    """Serialize objects to JSON that aren't natively serializable."""
-    if isinstance(obj, datetime):
-        return obj.isoformat()
-    if isinstance(obj, uuid.UUID):
-        return str(obj)
-    raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
-
-
-class JSONStorage:
+class SQLiteStorage:
     """
-    File-based JSON storage for development and testing.
-    Single-threaded use only — read-modify-write operations are not atomic.
-    Replace with a proper database backend for concurrent production use.
+    SQLite-backed storage with WAL mode for concurrent reads.
+    Same interface as the old JSONStorage so callers need no changes.
     """
-    def __init__(self, base_path: str = "db/data"):
-        self.base_path = Path(base_path)
-        self.base_path.mkdir(parents=True, exist_ok=True)
 
-    def _path(self, collection: str) -> Path:
-        return self.base_path / f"{collection}.json"
+    def __init__(self, db_path: str = "db/bdr.sqlite"):
+        self.db_path = db_path
+        Path(db_path).parent.mkdir(parents=True, exist_ok=True)
+        with self._conn() as conn:
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS records (
+                    collection TEXT NOT NULL,
+                    id         TEXT NOT NULL,
+                    data       TEXT NOT NULL,
+                    PRIMARY KEY (collection, id)
+                )
+            """)
+
+    def _conn(self) -> sqlite3.Connection:
+        return sqlite3.connect(self.db_path)
+
+    @staticmethod
+    def _dumps(obj: Any) -> str:
+        def default(o: Any) -> Any:
+            if isinstance(o, datetime):
+                return o.isoformat()
+            if isinstance(o, uuid.UUID):
+                return str(o)
+            raise TypeError(f"Not serializable: {type(o).__name__}")
+        return json.dumps(obj, default=default)
 
     def read(self, collection: str) -> List[Dict[str, Any]]:
-        path = self._path(collection)
-        if not path.exists():
-            return []
-        with open(path, "r") as f:
-            try:
-                data = json.load(f)
-            except json.JSONDecodeError as exc:
-                raise ValueError(f"Corrupted storage file '{path}': {exc}") from exc
-        if not isinstance(data, list):
-            raise TypeError(f"Storage file '{path}' must contain a JSON array, got {type(data).__name__}")
-        return data
+        with self._conn() as conn:
+            rows = conn.execute(
+                "SELECT data FROM records WHERE collection = ? ORDER BY rowid",
+                (collection,),
+            ).fetchall()
+        return [json.loads(r[0]) for r in rows]
 
     def write(self, collection: str, data: List[Dict[str, Any]]) -> None:
-        with open(self._path(collection), "w") as f:
-            json.dump(data, f, indent=2, default=_json_default)
+        """Replace all records in a collection atomically."""
+        with self._conn() as conn:
+            conn.execute("DELETE FROM records WHERE collection = ?", (collection,))
+            for item in data:
+                item_id = str(item.get("id", uuid.uuid4()))
+                conn.execute(
+                    "INSERT INTO records (collection, id, data) VALUES (?, ?, ?)",
+                    (collection, item_id, self._dumps(item)),
+                )
 
     def append(self, collection: str, item: Dict[str, Any]) -> None:
-        data = self.read(collection)
-        data.append(item)
-        self.write(collection, data)
+        item_id = str(item.get("id", uuid.uuid4()))
+        with self._conn() as conn:
+            conn.execute(
+                "INSERT INTO records (collection, id, data) VALUES (?, ?, ?)",
+                (collection, item_id, self._dumps(item)),
+            )
 
     def update_by_id(
         self, collection: str, item_id: str, updates: Dict[str, Any]
     ) -> None:
-        data = self.read(collection)
-        for i, item in enumerate(data):
-            if item.get("id") == item_id:
-                data[i] = {**item, **updates}
-                self.write(collection, data)
-                return
-        raise KeyError(f"Item with id '{item_id}' not found in '{collection}'")
+        with self._conn() as conn:
+            row = conn.execute(
+                "SELECT data FROM records WHERE collection = ? AND id = ?",
+                (collection, item_id),
+            ).fetchone()
+            if not row:
+                raise KeyError(f"Item with id '{item_id}' not found in '{collection}'")
+            data = json.loads(row[0])
+            data.update(updates)
+            conn.execute(
+                "UPDATE records SET data = ? WHERE collection = ? AND id = ?",
+                (self._dumps(data), collection, item_id),
+            )
+
+    def find_first(
+        self, collection: str, field: str, value: str
+    ) -> Optional[Dict[str, Any]]:
+        """Return first record where data[field] contains value (case-insensitive)."""
+        value_lower = value.lower()
+        for record in self.read(collection):
+            if value_lower in str(record.get(field, "")).lower():
+                return record
+        return None

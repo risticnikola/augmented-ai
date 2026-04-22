@@ -1,5 +1,7 @@
 from typing import Any, Callable, Dict, List
-from tools.lead_generation import find_companies, scrape_company_data
+from tools.lead_generation import find_companies
+from tools.google_search import search_web
+from tools.scrapper import scrape_company_data
 from tools.analysis import analyze_website
 from tools.outreach import generate_outreach_email
 from tools.communication import send_email_smtp
@@ -7,6 +9,7 @@ from tools.crm import save_lead, update_lead_status, get_leads
 
 TOOLS: Dict[str, Callable] = {
     "find_companies": find_companies,
+    "search_web": search_web,
     "scrape_company_data": scrape_company_data,
     "analyze_website": analyze_website,
     "generate_outreach_email": generate_outreach_email,
@@ -17,6 +20,36 @@ TOOLS: Dict[str, Callable] = {
 }
 
 TOOL_SCHEMAS: List[Dict[str, Any]] = [
+    {
+        "type": "function",
+        "function": {
+            "name": "search_web",
+            "description": (
+                "Search Bing for real businesses and return organic results from "
+                "pages start_page to end_page. Use this to find local businesses "
+                "by search query (e.g. 'car wash in Belgrade'). "
+                "Returns a list of {title, url, description, page}."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "description": "Google search query, e.g. 'car wash in Belgrade'",
+                    },
+                    "start_page": {
+                        "type": "integer",
+                        "description": "First Google page to scrape (default 2)",
+                    },
+                    "end_page": {
+                        "type": "integer",
+                        "description": "Last Google page to scrape (default 5)",
+                    },
+                },
+                "required": ["query"],
+            },
+        },
+    },
     {
         "type": "function",
         "function": {

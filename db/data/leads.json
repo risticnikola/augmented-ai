@@ -1,0 +1,42 @@
+[
+  {
+    "id": "04f5be16-af3c-420e-839f-fd10d849b420",
+    "company_name": "DataFlow GmbH",
+    "email": "info@dataflow.de",
+    "status": "new",
+    "notes": "B2B data pipeline automation for enterprise teams. SEO weaknesses: No HTTPS on all subdomains, Missing meta descriptions on key landing pages. Domain authority: 36, Backlinks: 10024, Monthly traffic: ~17,865",
+    "outreach_email": "I noticed DataFlow.de's key landing pages are missing meta descriptions, which can hurt click-through rates from search. Also, some subdomains aren't on HTTPS, which impacts both security and SEO trust signals.\n\nThese are straightforward fixes that can improve visibility. Worth a quick 15-minute chat next week to discuss?",
+    "created_at": "2026-04-20T11:41:38.307926Z",
+    "updated_at": null
+  },
+  {
+    "id": "aca64edf-ef2c-4313-a27b-2ead7100ebe9",
+    "company_name": "CloudPeak AG",
+    "email": "hello@cloudpeak.de",
+    "status": "new",
+    "notes": "Cloud infrastructure management for startups. SEO weaknesses: No blog or content marketing strategy visible, Missing meta descriptions on key landing pages, Thin content on product/service pages (< 300 words), Not ranking for high-intent buyer keywords. Domain authority: 14, Backlinks: 9941, Monthly traffic: ~5,578",
+    "outreach_email": "I noticed CloudPeak's key landing pages are missing meta descriptions, and the product pages have very thin content. This makes it hard for search engines to rank you for the terms your buyers are using.\n\nWorth a quick 15-minute chat to discuss a simple fix?",
+    "created_at": "2026-04-20T11:42:05.535656Z",
+    "updated_at": null
+  },
+  {
+    "id": "690662fc-5ae7-4b89-98b1-9af60d984fbb",
+    "company_name": "DataFlow GmbH",
+    "email": "info@dataflow.de",
+    "status": "new",
+    "notes": "SaaS company in Germany. SEO weaknesses: Missing meta descriptions on key landing pages, Poor Core Web Vitals (LCP > 4s), Page speed score below 50 on mobile. Domain authority: 30, Backlinks: 6347, SEO score: 48, Monthly traffic: ~17k",
+    "outreach_email": "I noticed your key landing pages are missing meta descriptions, which can hurt click-through rates. Also, your mobile page speed is quite low, likely impacting conversions.\n\nWorth a 15-minute chat to fix these?",
+    "created_at": "2026-04-20T12:47:57.409611Z",
+    "updated_at": null
+  },
+  {
+    "id": "20bb50b0-f7e6-4fe0-aca2-f1498ddeba0d",
+    "company_name": "CloudPeak AG",
+    "email": "hello@cloudpeak.de",
+    "status": "new",
+    "notes": "SaaS company in Germany. SEO weaknesses: No structured data/schema markup detected, Poor Core Web Vitals (LCP > 4s), Thin content on product/service pages (< 300 words), Broken internal links detected. Domain authority: 44, Backlinks: 5850, SEO score: 53, Monthly traffic: ~8.6k",
+    "outreach_email": "I noticed CloudPeak.de is missing structured data markup and has a Largest Contentful Paint over 4 seconds. These issues are likely hurting your search visibility and user experience.\n\nWorth a quick 15-minute chat to discuss fixing them?",
+    "created_at": "2026-04-20T12:48:27.209696Z",
+    "updated_at": null
+  }
+]

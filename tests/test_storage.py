@@ -1,13 +1,10 @@
 import pytest
-import os
-import json
-import tempfile
-from db.storage import JSONStorage
+from db.storage import SQLiteStorage
 
 
 @pytest.fixture
 def storage(tmp_path):
-    return JSONStorage(base_path=str(tmp_path))
+    return SQLiteStorage(db_path=str(tmp_path / "test.sqlite"))
 
 
 def test_write_and_read_collection(storage):

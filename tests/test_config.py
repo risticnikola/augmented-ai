@@ -14,7 +14,7 @@ def test_settings_loads_defaults():
     )
     assert settings.smtp_host == "smtp.gmail.com"
     assert settings.smtp_port == 587
-    assert settings.db_path == "db/data"
+    assert settings.db_file == "db/bdr.sqlite"
     assert settings.app_env == "development"
     assert settings.smtp_from_name == "BDR Agent"
 

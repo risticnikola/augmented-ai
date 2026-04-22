@@ -1,10 +1,15 @@
 from typing import Any, Dict, List, Optional
 from datetime import datetime, timezone
 from schemas.lead import Lead, LeadStatus
-from db.storage import JSONStorage
+from db.storage import SQLiteStorage
+from config.settings import settings
 
-_storage = JSONStorage()
+_storage = SQLiteStorage(settings.db_file)
 COLLECTION = "leads"
+
+
+def _email_domain(email: str) -> str:
+    return email.split("@")[-1].lower().strip() if "@" in email else ""
 
 
 def save_lead(
@@ -13,7 +18,16 @@ def save_lead(
     notes: Optional[str] = None,
     outreach_email: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Save a new lead to the CRM."""
+    """
+    Save a new lead to the CRM.
+    Returns existing lead (with _duplicate=True) if same email domain already saved.
+    """
+    domain = _email_domain(email)
+    if domain:
+        existing = _storage.find_first(COLLECTION, "email", domain)
+        if existing:
+            return {**existing, "_duplicate": True}
+
     lead = Lead(
         company_name=company_name,
         email=email,
@@ -50,7 +64,7 @@ def get_leads(status: Optional[str] = None) -> List[Dict[str, Any]]:
         try:
             LeadStatus(status)
         except ValueError:
-            return []  # Return empty list for unknown status
+            return []
     leads = _storage.read(COLLECTION)
     if status:
         leads = [lead for lead in leads if lead.get("status") == status]

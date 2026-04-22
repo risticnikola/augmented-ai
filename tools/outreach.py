@@ -6,7 +6,7 @@ from config.settings import settings
 
 _client = OpenAI(
     api_key=settings.deepseek_api_key.get_secret_value(),
-    base_url="https://api.deepseek.com",
+    base_url=settings.deepseek_base_url,
 )
 
 _SYSTEM_PROMPT = """You are an expert B2B cold email copywriter. Write short, personalized,
@@ -62,7 +62,7 @@ SEO weaknesses found on their site:
 Sender name: {sender}"""
 
     response = _client.chat.completions.create(
-        model="deepseek-chat",
+        model=settings.deepseek_model,
         max_tokens=512,
         messages=[
             {"role": "system", "content": _SYSTEM_PROMPT},

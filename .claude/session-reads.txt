@@ -2,3 +2,12 @@
 /home/nikola/Desktop/pyton/augmented-ai/requirements.txt
 /home/nikola/Desktop/pyton/augmented-ai/tests/test_tools_crm.py
 /home/nikola/Desktop/pyton/augmented-ai/tests/test_config.py
+/home/nikola/Desktop/pyton/augmented-ai/app.py
+/home/nikola/Desktop/pyton/augmented-ai/.env
+/home/nikola/Desktop/pyton/augmented-ai/tools/outreach.py
+/home/nikola/Desktop/pyton/augmented-ai/tools/crm.py
+/home/nikola/Desktop/pyton/augmented-ai/tests/test_tools_lead_gen.py
+/home/nikola/Desktop/pyton/augmented-ai/tools/scrapper.py
+/home/nikola/Desktop/pyton/augmented-ai/tools/registry.py
+/home/nikola/Desktop/pyton/augmented-ai/tools/communication.py
+/home/nikola/Desktop/pyton/augmented-ai/tools/lead_generation.py

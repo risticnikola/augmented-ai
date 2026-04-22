@@ -1,40 +1,13 @@
-import random
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
 
-# Mock company database — replace with SerpAPI / LinkedIn Sales Navigator / Apollo.io in production
-_MOCK_COMPANIES = [
-    {"name": "DataFlow GmbH", "website": "https://dataflow.de", "country": "Germany",
-     "industry": "SaaS", "contact_email": "info@dataflow.de",
-     "description": "B2B data pipeline automation for enterprise teams"},
-    {"name": "CloudPeak AG", "website": "https://cloudpeak.de", "country": "Germany",
-     "industry": "SaaS", "contact_email": "hello@cloudpeak.de",
-     "description": "Cloud infrastructure management for startups"},
-    {"name": "ShopSmart GmbH", "website": "https://shopsmart.de", "country": "Germany",
-     "industry": "eCommerce", "contact_email": "contact@shopsmart.de",
-     "description": "B2C eCommerce platform for retail brands"},
-    {"name": "AnalyzeIt GmbH", "website": "https://analyzeit.de", "country": "Germany",
-     "industry": "Analytics", "contact_email": "sales@analyzeit.de",
-     "description": "B2B analytics and business intelligence SaaS"},
-    {"name": "LeadBoost SAS", "website": "https://leadboost.fr", "country": "France",
-     "industry": "SaaS", "contact_email": "bonjour@leadboost.fr",
-     "description": "B2B lead generation and sales automation platform"},
-    {"name": "MarketPro SAS", "website": "https://marketpro.fr", "country": "France",
-     "industry": "eCommerce", "contact_email": "info@marketpro.fr",
-     "description": "Digital marketing tools for eCommerce businesses"},
-    {"name": "TechNova Ltd", "website": "https://technova.co.uk", "country": "UK",
-     "industry": "SaaS", "contact_email": "hello@technova.co.uk",
-     "description": "Enterprise SaaS for B2B workflow automation"},
-    {"name": "GrowthLab Ltd", "website": "https://growthlab.co.uk", "country": "UK",
-     "industry": "Marketing", "contact_email": "team@growthlab.co.uk",
-     "description": "Growth marketing agency for B2B startups"},
-    {"name": "AutoScale GmbH", "website": "https://autoscale.de", "country": "Germany",
-     "industry": "DevOps", "contact_email": "ops@autoscale.de",
-     "description": "DevOps automation and Kubernetes scaling platform"},
-    {"name": "FinSight AG", "website": "https://finsight.de", "country": "Germany",
-     "industry": "FinTech", "contact_email": "info@finsight.de",
-     "description": "B2B financial analytics for enterprise finance teams"},
-]
+import httpx
+
+from config.settings import settings
+from tools.google_search import search_web
+from utils.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 def find_companies(
@@ -45,43 +18,65 @@ def find_companies(
 ) -> List[Dict[str, Any]]:
     """
     Find companies matching the given filters.
-    Production: replace with SerpAPI / LinkedIn Sales Navigator / Apollo.io calls.
+    Uses SerpAPI when SERP_API_KEY is set, otherwise falls back to Bing scraper.
+    Returns list of {name, website, country, industry, contact_email, description}.
     """
-    keywords = keywords or []
-    results = [
-        c for c in _MOCK_COMPANIES
-        if c["country"].lower() == country.lower()
-        and c["industry"].lower() == industry.lower()
-    ]
-    if keywords:
-        kw_lower = [k.lower() for k in keywords]
-        filtered = [
-            c for c in results
-            if any(kw in c["name"].lower() or kw in c.get("description", "").lower()
-                   for kw in kw_lower)
-        ]
-        results = filtered or results  # fallback to unfiltered if no keyword match
+    key = settings.serp_api_key.get_secret_value()
+    query = _build_query(country, industry, keywords)
+    logger.info("find_companies query: %s", query)
 
+    raw = _serpapi(query, limit) if key else _bing_fallback(query, limit)
+    return [_normalise(r, country, industry) for r in raw]
+
+
+def _build_query(country: str, industry: str, keywords: Optional[List[str]]) -> str:
+    parts = [industry, "companies", "in", country]
+    if keywords:
+        parts += keywords
+    return " ".join(parts)
+
+
+def _serpapi(query: str, limit: int) -> List[Dict[str, Any]]:
+    """Fetch organic results from SerpAPI (Google)."""
+    try:
+        r = httpx.get(
+            "https://serpapi.com/search.json",
+            params={
+                "q": query,
+                "num": limit,
+                "api_key": settings.serp_api_key.get_secret_value(),
+            },
+            timeout=settings.scrape_timeout,
+        )
+        r.raise_for_status()
+        data = r.json()
+        return data.get("organic_results", [])[:limit]
+    except Exception as exc:
+        logger.warning("SerpAPI failed, falling back to Bing scraper: %s", exc)
+        return _bing_fallback(query, limit)
+
+
+def _bing_fallback(query: str, limit: int) -> List[Dict[str, Any]]:
+    """Scrape Bing when no SerpAPI key is available."""
+    results = search_web(query, start_page=1, end_page=3)
     return results[:limit]
 
 
-def scrape_company_data(website: str) -> Dict[str, Any]:
-    """
-    Scrape enriched company data from a website.
-    Production: replace with Playwright scraping + structured extraction.
-    """
-    parsed = urlparse(website)
-    domain = parsed.netloc or parsed.path
+def _normalise(raw: Dict[str, Any], country: str, industry: str) -> Dict[str, Any]:
+    """Convert SerpAPI or Bing result to a uniform company dict."""
+    url = raw.get("link") or raw.get("url", "")
+    name = raw.get("title", "")
+    # Strip 'Company - Home' style suffixes from page titles
+    if " - " in name:
+        name = name.split(" - ")[0].strip()
+    if " | " in name:
+        name = name.split(" | ")[0].strip()
+
     return {
-        "website": website,
-        "domain": domain,
-        "contact_email": f"info@{domain}",
-        "description": f"{domain} is a growing B2B company focused on digital solutions.",
-        "technologies": ["WordPress", "Google Analytics", "Mailchimp"],
-        "social_links": {
-            "linkedin": f"https://linkedin.com/company/{domain.split('.')[0]}",
-            "twitter": f"https://twitter.com/{domain.split('.')[0]}",
-        },
-        "founded_year": random.randint(2010, 2022),
-        "employee_count": random.choice(["1-10", "11-50", "51-200", "201-500"]),
+        "name": name,
+        "website": url,
+        "country": country,
+        "industry": industry,
+        "contact_email": "",  # populated later by scrape_company_data
+        "description": raw.get("snippet") or raw.get("description", ""),
     }

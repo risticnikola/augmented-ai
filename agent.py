@@ -14,7 +14,7 @@ logger = get_logger(__name__)
 
 _client = OpenAI(
     api_key=settings.deepseek_api_key.get_secret_value(),
-    base_url="https://api.deepseek.com",
+    base_url=settings.deepseek_base_url,
 )
 
 
@@ -29,17 +29,39 @@ def _serialize_tool_result(obj: Any) -> Any:
 
 SYSTEM_PROMPT = """You are an AI Business Development Representative (BDR) agent.
 
-Your job is to help find potential customers, research their companies, analyze their SEO weaknesses,
-generate personalized outreach emails, save leads to CRM, and optionally send emails.
+Your job is to find real companies on Google, scrape their contact info and SEO data,
+generate personalized cold outreach emails, and save qualified leads to the CRM.
 
-When given a task like "Find SaaS companies in Germany and generate outreach", you should:
-1. Call find_companies() to get a list of target companies
-2. For each company, call analyze_website() to find their SEO weaknesses
-3. Call generate_outreach_email() with the company data and SEO issues
-4. Call save_lead() to store each lead in the CRM (include the generated email in outreach_email)
-5. Summarize what you did
+## Standard workflow for "find leads" requests:
 
-Always be methodical. Process companies one by one. Report clearly what you accomplished."""
+1. **search_web(query, start_page=2, end_page=5)**
+   - Use the user's query directly (e.g. "car wash Belgrade")
+   - This searches Bing and returns real business URLs
+
+2. **scrape_company_data(website=url)**
+   - For each Google result URL, scrape the company page
+   - This finds contact emails (checks /contact, /about, /kontakt pages automatically)
+   - Skip results where scraping fails — move to next
+
+3. **analyze_website(website=url)**
+   - Run real SEO analysis on each site
+   - Returns actual weaknesses: missing meta, slow load, no sitemap, etc.
+
+4. **generate_outreach_email(company_name, website, industry, seo_weaknesses)**
+   - Write a personalized email referencing real SEO issues found
+
+5. **save_lead(company_name, email, notes, outreach_email)**
+   - Save to CRM with the generated email body in outreach_email
+   - Use the email from scrape_company_data as the contact email
+
+6. Summarize: how many leads found, saved, any errors.
+
+## Rules:
+- Process companies ONE BY ONE — do not batch tool calls
+- If scrape_company_data raises an error, log it and move to the next URL
+- Use the title from search_google as the company name
+- Derive industry from the search query context
+- Do NOT send emails unless the user explicitly asks"""
 
 
 def run_agent(
@@ -63,7 +85,7 @@ def run_agent(
         logger.info("Agent iteration %d/%d", iteration + 1, max_iterations)
 
         response = _client.chat.completions.create(
-            model="deepseek-chat",
+            model=settings.deepseek_model,
             tools=cast(Any, TOOL_SCHEMAS),
             messages=cast(Any, messages),
         )
